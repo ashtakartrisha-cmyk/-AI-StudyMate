@@ -1,1 +1,194 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI StudyMate</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #eef3ff;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 500px;
+    margin: 30px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px #ccd5ee;
+}
+
+h1 {
+    color: #3157c8;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #666;
+}
+
+h3 {
+    color: #3157c8;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    background: #3157c8;
+    color: white;
+    border: none;
+    padding: 13px;
+    border-radius: 8px;
+    margin: 5px 0;
+    width: 100%;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #203d99;
+}
+
+.result {
+    background: #eef3ff;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+footer {
+    text-align: center;
+    color: #777;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📚 AI StudyMate</h1>
+
+<p class="subtitle">
+Your Personal AI Learning Assistant
+</p>
+
+<hr>
+
+<h3>Ask Your Question</h3>
+
+<input
+type="text"
+id="question"
+placeholder="Enter your study question..."
+>
+
+<button onclick="askQuestion()">
+Ask AI
+</button>
+
+<h3>📖 Notes Summarizer</h3>
+
+<textarea
+id="notes"
+rows="4"
+placeholder="Paste your study notes here..."
+></textarea>
+
+<button onclick="summarizeNotes()">
+Summarize Notes
+</button>
+
+<h3>📝 Practice Quiz</h3>
+
+<button onclick="showQuiz()">
+Generate Quiz
+</button>
+
+<div class="result" id="result">
+Your results will appear here.
+</div>
+
+<footer>
+Made with ❤️ for Students
+</footer>
+
+</div>
+
+<script>
+
+function askQuestion() {
+
+    let q = document.getElementById("question").value;
+
+    if(q.trim() === "") {
+        alert("Please enter a question!");
+        return;
+    }
+
+    document.getElementById("result").innerHTML =
+    "Your Question: " + escapeHTML(q) +
+    "<br><br>AI connection will be added in the next version!";
+}
+
+function summarizeNotes() {
+
+    let notes = document.getElementById("notes").value;
+
+    if(notes.trim() === "") {
+        alert("Please enter your notes!");
+        return;
+    }
+
+    let words = notes.split(/\s+/);
+    let summary = words.slice(0, 30).join(" ");
+
+    document.getElementById("result").innerHTML =
+    "<b>Short Preview:</b><br>" + escapeHTML(summary);
+}
+
+function showQuiz() {
+
+    document.getElementById("result").innerHTML =
+    "<b>Practice Quiz</b><br><br>" +
+    "Quiz generation feature will be added soon!";
+}
+
+function escapeHTML(text) {
+    return text.replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[char];
+    });
+}
+
+</script>
+
+</body>
+</html>
+
