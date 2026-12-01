@@ -168,27 +168,66 @@ function summarizeNotes() {
     "<b>Short Preview:</b><br>" + escapeHTML(summary);
 }
 
+
 function showQuiz() {
+  const questions = [
+    {
+      question: "Which planet is known as the Red Planet?",
+      options: ["Earth", "Mars", "Jupiter", "Venus"],
+      answer: "Mars"
+    },
+    {
+      question: "What is the process by which plants make food?",
+      options: ["Respiration", "Digestion", "Photosynthesis", "Transpiration"],
+      answer: "Photosynthesis"
+    },
+    {
+      question: "What does AI stand for?",
+      options: [
+        "Artificial Intelligence",
+        "Automatic Internet",
+        "Advanced Information",
+        "Artificial Internet"
+      ],
+      answer: "Artificial Intelligence"
+    }
+  ];
 
-    document.getElementById("result").innerHTML =
-    "<b>Practice Quiz</b><br><br>" +
-    "Quiz generation feature will be added soon!";
-}
-
-function escapeHTML(text) {
-    return text.replace(/[&<>"']/g, function(char) {
-        return {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        }[char];
+  let html = "<h3>📝 Practice Quiz</h3>";
+  questions.forEach((q, i) => {
+    html += `<p><b>${i + 1}. ${q.question}</b></p>`;
+    q.options.forEach(option => {
+      html += `<button onclick="checkAnswer(${i}, '${option.replace(/'/g, "\\'")}')">${option}</button>`;
     });
+    html += `<p id="answer${i}"></p>`;
+  });
+
+  html += '<button onclick="showScore()">See My Score</button>';
+  document.getElementById("result").innerHTML = html;
+  window.quizScore = 0;
+  window.answered = [];
+  window.quizQuestions = questions;
 }
 
-</script>
+function checkAnswer(index, selected) {
+  if (window.answered[index]) return;
 
-</body>
-</html>
+  window.answered[index] = true;
+  const correct = window.quizQuestions[index].answer;
+
+  if (selected === correct) {
+    window.quizScore++;
+    document.getElementById("answer" + index).innerHTML = "✅ Correct!";
+  } else {
+    document.getElementById("answer" + index).innerHTML =
+      "❌ Correct answer: " + correct;
+  }
+}
+
+function showScore() {
+  document.getElementById("result").innerHTML =
+    "<h3>🎉 Quiz Completed!</h3>" +
+    "<h2>Your Score: " + window.quizScore + "/3</h2>";
+}
+    
 
