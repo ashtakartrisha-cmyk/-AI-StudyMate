@@ -254,111 +254,43 @@ function summarizeNotes() {
         .slice(0, summaryCount)
         .sort((a, b) => a.index - b.index);
 
-    const summary = selected
-        .map(item => item.sentence)
-        .join(" ");
 
-    document.getElementById("result").innerHTML =
-        "<h3>📖 Your Notes Summary</h3>" +
-        "<p>" + escapeHTML(summary) + "</p>" +
-        "<hr>" +
-        "<b>Original sentences:</b> " + sentences.length +
-        "<br><b>Summary sentences:</b> " + selected.length +
-        "<br><small>Created using local text summarization.</small>";
-}
+const WORKER_URL = "YOUR_CLOUDFLARE_WORKER_URL";
 
+async function askQuestion() {
+    const question = document.getElementById("question").value.trim();
+    const notes = document.getElementById("notes").value.trim();
+    const result = document.getElementById("result");
 
-// PRACTICE QUIZ
-function showQuiz() {
+    if (!question) {
+        alert("Please enter a question!");
+        return;
+    }
 
-    const questions = [
-        {
-            question: "Which planet is known as the Red Planet?",
-            options: ["Earth", "Mars", "Jupiter", "Venus"],
-            answer: "Mars"
-        },
-        {
-            question: "What is the process by which plants make food?",
-            options: ["Respiration", "Digestion", "Photosynthesis", "Transpiration"],
-            answer: "Photosynthesis"
-        },
-        {
-            question: "What does AI stand for?",
-            options: [
-                "Artificial Intelligence",
-                "Automatic Internet",
-                "Advanced Information",
-                "Artificial Internet"
-            ],
-            answer: "Artificial Intelligence"
-        }
-    ];
+    result.textContent = "🤖 AI is thinking...";
 
-    window.quizScore = 0;
-    window.answered = [];
-    window.quizQuestions = questions;
-
-    let html = "<h3>📝 Practice Quiz</h3>";
-
-    questions.forEach((q, i) => {
-
-        html += "<p><b>" + (i + 1) + ". " +
-            escapeHTML(q.question) + "</b></p>";
-
-        q.options.forEach(option => {
-
-            html +=
-                "<button onclick=\"checkAnswer(" + i + ", '" +
-                escapeHTML(option).replace(/'/g, "\\'") +
-                "')\">" +
-                escapeHTML(option) +
-                "</button>";
+    try {
+        const response = await fetch(WORKER_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ question, notes })
         });
 
-        html += "<p id='answer" + i + "'></p>";
-    });
+        const data = await response.json();
 
-    html += '<button onclick="showScore()">See My Score</button>';
+        if (!response.ok) {
+            throw new Error(data.error || "AI request failed");
+        }
 
-    document.getElementById("result").innerHTML = html;
-}
+        result.innerHTML =
+            "<h3>🤖 AI Answer</h3><p>" +
+            escapeHTML(data.answer) +
+            "</p>";
 
-
-// CHECK ANSWER
-function checkAnswer(index, selected) {
-
-    if (window.answered[index]) return;
-
-    window.answered[index] = true;
-
-    const correct = window.quizQuestions[index].answer;
-
-    if (selected === correct) {
-
-        window.quizScore++;
-
-        document.getElementById("answer" + index).textContent =
-            "✅ Correct!";
-
-    } else {
-
-        document.getElementById("answer" + index).textContent =
-            "❌ Correct answer: " + correct;
+    } catch (error) {
+        result.textContent = "Error: " + error.message;
     }
 }
-
-
-// SHOW SCORE
-function showScore() {
-
-    document.getElementById("result").innerHTML =
-        "<h3>🎉 Quiz Completed!</h3>" +
-        "<h2>Your Score: " + window.quizScore + "/3</h2>";
-}
-
-</script>
-
-</body>
-</html>
-
 
