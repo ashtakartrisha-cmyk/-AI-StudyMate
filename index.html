@@ -112,7 +112,7 @@ Ask AI
 
 <textarea
 id="notes"
-rows="4"
+rows="6"
 placeholder="Paste your study notes here..."
 ></textarea>
 
@@ -138,96 +138,227 @@ Made with ❤️ for Students
 
 <script>
 
+// HTML safety function
+function escapeHTML(text) {
+    return String(text).replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[char];
+    });
+}
+
+
+// ASK AI
 function askQuestion() {
 
-    let q = document.getElementById("question").value;
+    let q = document.getElementById("question").value.trim();
 
-    if(q.trim() === "") {
+    if (!q) {
         alert("Please enter a question!");
         return;
     }
 
     document.getElementById("result").innerHTML =
-    "Your Question: " + escapeHTML(q) +
-    "<br><br>AI connection will be added in the next version!";
+        "<b>Your Question:</b><br>" +
+        escapeHTML(q) +
+        "<br><br>AI connection will be added in the next version!";
 }
 
+
+// NOTES SUMMARIZER
 function summarizeNotes() {
 
-    let notes = document.getElementById("notes").value;
+    const notes = document.getElementById("notes").value.trim();
 
-    if(notes.trim() === "") {
+    if (!notes) {
         alert("Please enter your notes!");
         return;
     }
 
-    let words = notes.split(/\s+/);
-    let summary = words.slice(0, 30).join(" ");
+    // Split notes into sentences
+    const sentences = notes
+        .split(/(?<=[.!?।])\s+|\n+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+    if (sentences.length === 0) {
+        alert("Please enter valid notes!");
+        return;
+    }
+
+    // Common words to ignore
+    const stopWords = new Set([
+        "the", "is", "are", "was", "were", "a", "an",
+        "and", "or", "of", "in", "on", "to", "for",
+        "with", "this", "that", "it", "as", "by",
+        "be", "from", "at", "which", "who", "what",
+        "has", "have", "had", "its", "their", "they",
+        "he", "she", "we", "you", "i", "not", "but",
+        "के", "का", "की", "को", "से", "में", "और",
+        "है", "हैं", "था", "थी", "थे", "एक", "यह",
+        "वह", "पर", "जो", "कि", "इस", "उस", "लिए",
+        "भी", "तक", "कर", "हो", "तो", "या"
+    ]);
+
+    // Convert a sentence into useful words
+    function getWords(sentence) {
+        return sentence.toLocaleLowerCase()
+            .split(/[^\p{L}\p{N}]+/u)
+            .filter(word =>
+                word.length > 1 && !stopWords.has(word)
+            );
+    }
+
+    // Calculate word frequency
+    let frequency = {};
+
+    sentences.forEach(sentence => {
+        getWords(sentence).forEach(word => {
+            frequency[word] = (frequency[word] || 0) + 1;
+        });
+    });
+
+    // Score every sentence
+    let scoredSentences = sentences.map((sentence, index) => {
+
+        const words = getWords(sentence);
+
+        let score = 0;
+
+        words.forEach(word => {
+            score += frequency[word] || 0;
+        });
+
+        // Avoid favoring very long sentences
+        score = words.length ? score / Math.sqrt(words.length) : 0;
+
+        return {
+            sentence: sentence,
+            index: index,
+            score: score
+        };
+    });
+
+    // Choose approximately 30% of sentences
+    const summaryCount = Math.min(
+        5,
+        Math.max(1, Math.ceil(sentences.length * 0.3))
+    );
+
+    const selected = [...scoredSentences]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, summaryCount)
+        .sort((a, b) => a.index - b.index);
+
+    const summary = selected
+        .map(item => item.sentence)
+        .join(" ");
 
     document.getElementById("result").innerHTML =
-    "<b>Short Preview:</b><br>" + escapeHTML(summary);
+        "<h3>📖 Your Notes Summary</h3>" +
+        "<p>" + escapeHTML(summary) + "</p>" +
+        "<hr>" +
+        "<b>Original sentences:</b> " + sentences.length +
+        "<br><b>Summary sentences:</b> " + selected.length +
+        "<br><small>Created using local text summarization.</small>";
 }
 
 
+// PRACTICE QUIZ
 function showQuiz() {
-  const questions = [
-    {
-      question: "Which planet is known as the Red Planet?",
-      options: ["Earth", "Mars", "Jupiter", "Venus"],
-      answer: "Mars"
-    },
-    {
-      question: "What is the process by which plants make food?",
-      options: ["Respiration", "Digestion", "Photosynthesis", "Transpiration"],
-      answer: "Photosynthesis"
-    },
-    {
-      question: "What does AI stand for?",
-      options: [
-        "Artificial Intelligence",
-        "Automatic Internet",
-        "Advanced Information",
-        "Artificial Internet"
-      ],
-      answer: "Artificial Intelligence"
-    }
-  ];
 
-  let html = "<h3>📝 Practice Quiz</h3>";
-  questions.forEach((q, i) => {
-    html += `<p><b>${i + 1}. ${q.question}</b></p>`;
-    q.options.forEach(option => {
-      html += `<button onclick="checkAnswer(${i}, '${option.replace(/'/g, "\\'")}')">${option}</button>`;
+    const questions = [
+        {
+            question: "Which planet is known as the Red Planet?",
+            options: ["Earth", "Mars", "Jupiter", "Venus"],
+            answer: "Mars"
+        },
+        {
+            question: "What is the process by which plants make food?",
+            options: ["Respiration", "Digestion", "Photosynthesis", "Transpiration"],
+            answer: "Photosynthesis"
+        },
+        {
+            question: "What does AI stand for?",
+            options: [
+                "Artificial Intelligence",
+                "Automatic Internet",
+                "Advanced Information",
+                "Artificial Internet"
+            ],
+            answer: "Artificial Intelligence"
+        }
+    ];
+
+    window.quizScore = 0;
+    window.answered = [];
+    window.quizQuestions = questions;
+
+    let html = "<h3>📝 Practice Quiz</h3>";
+
+    questions.forEach((q, i) => {
+
+        html += "<p><b>" + (i + 1) + ". " +
+            escapeHTML(q.question) + "</b></p>";
+
+        q.options.forEach(option => {
+
+            html +=
+                "<button onclick=\"checkAnswer(" + i + ", '" +
+                escapeHTML(option).replace(/'/g, "\\'") +
+                "')\">" +
+                escapeHTML(option) +
+                "</button>";
+        });
+
+        html += "<p id='answer" + i + "'></p>";
     });
-    html += `<p id="answer${i}"></p>`;
-  });
 
-  html += '<button onclick="showScore()">See My Score</button>';
-  document.getElementById("result").innerHTML = html;
-  window.quizScore = 0;
-  window.answered = [];
-  window.quizQuestions = questions;
+    html += '<button onclick="showScore()">See My Score</button>';
+
+    document.getElementById("result").innerHTML = html;
 }
 
+
+// CHECK ANSWER
 function checkAnswer(index, selected) {
-  if (window.answered[index]) return;
 
-  window.answered[index] = true;
-  const correct = window.quizQuestions[index].answer;
+    if (window.answered[index]) return;
 
-  if (selected === correct) {
-    window.quizScore++;
-    document.getElementById("answer" + index).innerHTML = "✅ Correct!";
-  } else {
-    document.getElementById("answer" + index).innerHTML =
-      "❌ Correct answer: " + correct;
-  }
+    window.answered[index] = true;
+
+    const correct = window.quizQuestions[index].answer;
+
+    if (selected === correct) {
+
+        window.quizScore++;
+
+        document.getElementById("answer" + index).textContent =
+            "✅ Correct!";
+
+    } else {
+
+        document.getElementById("answer" + index).textContent =
+            "❌ Correct answer: " + correct;
+    }
 }
 
+
+// SHOW SCORE
 function showScore() {
-  document.getElementById("result").innerHTML =
-    "<h3>🎉 Quiz Completed!</h3>" +
-    "<h2>Your Score: " + window.quizScore + "/3</h2>";
+
+    document.getElementById("result").innerHTML =
+        "<h3>🎉 Quiz Completed!</h3>" +
+        "<h2>Your Score: " + window.quizScore + "/3</h2>";
 }
-    
+
+</script>
+
+</body>
+</html>
+
 
